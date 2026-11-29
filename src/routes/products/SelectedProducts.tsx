@@ -122,7 +122,7 @@ export default function SelectedProducts() {
 
   return (
     <div className={css({ h: '100lvh', display: 'grid', placeItems: 'center' })}>
-      <FloatingLinkIcon relativePath="/products" size="2rem" title="商品一覧に戻る" iconType="eye" />
+      <FloatingLinkIcon relativePath="/products" size="2rem" title="商品一覧に戻る" iconType="book" />
       <main className={css({
         maxW: 'calc(100svw - 1rem)',
         borderRadius: 'lg',

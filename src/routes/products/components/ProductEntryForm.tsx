@@ -124,7 +124,7 @@ export default function ProductEntryForm<
       >
         {heading}
       </BubbleTailHeading>
-      <FloatingLinkIcon relativePath="/products" size="2rem" title="商品一覧に戻る" iconType="eye" />
+      <FloatingLinkIcon relativePath="/products" size="2rem" title="商品一覧に戻る" iconType="book" />
       <FormContainer mergedStyles={css.raw({ px: '5rem', borderRadius: '2xl', overflowX: 'visible' })}>
         <FormProvider {...methods}>
           <form onSubmit={onPromise(methods.handleSubmit(handleSubmit))}>
