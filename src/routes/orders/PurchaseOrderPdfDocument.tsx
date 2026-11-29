@@ -4,8 +4,7 @@ import { useAtomValue } from 'jotai';
 
 import { purchaseOrderFormValuesAtom } from '@/atoms/purchaseOrderAtom';
 import env from '@/env';
-
-import { productsStorageSchema } from '../products.storage.schemas';
+import { productsStorageSchema } from '@/routes/products/products.storage.schemas';
 
 // A4 & FAX対応の厳格なスタイル定義
 const styles = StyleSheet.create({

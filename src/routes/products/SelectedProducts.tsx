@@ -428,7 +428,7 @@ export default function SelectedProducts() {
         })}
       </main>
       <Link
-        to="/products/fax"
+        to="/orders/fax"
         target="_blank"
         rel="noopener noreferrer"
         onClick={(e) => {

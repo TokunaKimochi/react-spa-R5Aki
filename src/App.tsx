@@ -5,6 +5,7 @@ import { RouterProvider } from 'react-router/dom';
 import AxiosErrorHandleProvider from './components/providers/AxiosErrorHandleProvider';
 import ErrorBoundaryProvider from './components/providers/ErrorBoundaryProvider';
 import Home from './Home';
+import OrdersRoutes from './routes/orders/OrdersRoutes';
 
 const CustomerRoutes = lazy(() => import('./routes/customers/CustomerRoutes'));
 const ShippingInstructionPrintoutsRoutes = lazy(
@@ -18,6 +19,7 @@ const router = createBrowserRouter(
     { path: 'products/*', element: <ProductsRoutes /> },
     { path: 'customers/*', element: <CustomerRoutes /> },
     { path: 'shipping-instruction-printouts/*', element: <ShippingInstructionPrintoutsRoutes /> },
+    { path: 'orders/*', element: <OrdersRoutes /> },
   ],
   {
     basename: '/spa',
