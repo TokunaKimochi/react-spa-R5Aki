@@ -57,7 +57,7 @@ const schema = viewSkuDetailsRowSchema.pick({
       .min(3, '時間を指定してください')
       .max(4, '時間を指定してください'),
   )),
-  remark: z.string().max(39).optional(),
+  remark: z.string().max(39),
   ...componentsSchema.shape,
   combinations: z.literal(false),
 });

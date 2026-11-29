@@ -387,6 +387,7 @@ export default function SelectedProducts() {
                                     })),
                                     delivery_date: null,
                                     delivery_time_slot: '',
+                                    remark: '',
                                   };
                                 }
                                 else {
@@ -410,6 +411,7 @@ export default function SelectedProducts() {
                                     combinations: false as const,
                                     delivery_date: null,
                                     delivery_time_slot: '',
+                                    remark: '',
                                   };
                                 }
                               })(),
