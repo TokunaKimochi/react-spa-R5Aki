@@ -24,7 +24,7 @@ const combinationsSchema = z.object({
   ).min(1),
 });
 
-const schema = viewSkuDetailsRowSchema.pick({
+export const schema = viewSkuDetailsRowSchema.pick({
   sku_id: true,
   sku_name: true,
   case_quantity: true,
@@ -61,7 +61,7 @@ const schema = viewSkuDetailsRowSchema.pick({
   ...componentsSchema.shape,
   combinations: z.literal(false),
 });
-const setSchema = schema.extend({
+export const setSchema = schema.extend({
   ...combinationsSchema.shape,
   components: z.literal(false),
 });
