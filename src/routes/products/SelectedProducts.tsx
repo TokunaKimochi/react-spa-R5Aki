@@ -103,7 +103,8 @@ export default function SelectedProducts() {
     if (!purchaseOrderToRegister)
       return;
 
-    await registerProductsOrder(purchaseOrderToRegister);
+    const response = await registerProductsOrder(purchaseOrderToRegister);
+    console.log(response);
     setIsPurchaseOrderHistoryConfirmationOpen(false);
   };
 
