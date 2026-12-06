@@ -5,7 +5,7 @@ import { zDateStr } from '@/libs/zodCustomDateSchema';
 import { schema, setSchema } from '../products/products.storage.schemas';
 
 const addedLogTable = z.object({
-  id: z.coerce.number().int().positive(),
+  id: z.string().regex(/^[1-9]\d*$/),
   order_date: zDateStr,
   registered_at: z
     .string()

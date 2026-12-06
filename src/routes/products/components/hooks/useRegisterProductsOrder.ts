@@ -13,14 +13,14 @@ export function useRegisterProductsOrder() {
       const response: AxiosResponse<{
         isSuccess: boolean;
         message: string;
-      }> = await axiosInstance.post('/products/order', productsOrder)
+      }> = await axiosInstance.post('/orders', productsOrder)
         .catch((err: string) => {
-          console.error(`💥💥💥 /products/order からのエラーをキャッチ❢ ${err} 💀💀💀`);
+          console.error(`💥💥💥 /orders からのエラーをキャッチ❢ ${err} 💀💀💀`);
           return Promise.reject(new Error(err));
         });
       return response.data;
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['post:/products/order'] }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['post:/orders'] }),
   });
 
   return { registerProductsOrder, isRegisteringProductsOrder };

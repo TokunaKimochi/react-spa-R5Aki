@@ -279,7 +279,12 @@ export default function PurchaseOrderPdfDocument() {
 
   return (
     <PDFViewer className="pdf-viewer">
-      <Document>
+      <Document title={`${currentDateStr} ${
+        paddedOrders.length > 1
+          ? `${paddedOrders[0].sku_name} 他、計${new Intl.NumberFormat('ja-JP-u-nu-fullwide').format(paddedOrders.length)}件`
+          : paddedOrders[0].sku_name
+      }`}
+      >
         <Page size="A4" orientation="landscape" style={styles.page}>
 
           {/* タイトルの上の2行の情報エリア */}

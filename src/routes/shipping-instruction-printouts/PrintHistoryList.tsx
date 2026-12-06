@@ -161,7 +161,8 @@ export default function PrintHistoryList() {
               </option>
             ))}
             <hr />
-            <option value="/products">🔗 商品一覧ページへ</option>
+            <option value="/products">🍬 商品一覧ページへ</option>
+            <option value="/orders">🛒 発注履歴ページへ</option>
           </Select>
           {/* Why [object Object]
                 React Aria の CalendarDate 型は

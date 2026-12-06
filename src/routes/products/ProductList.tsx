@@ -144,7 +144,8 @@ export default function ProductList() {
           <Select onChange={handleChange} className={css({ mb: '1rem' })}>
             <option>商品一覧</option>
             <hr />
-            <option value="/shipping-instruction-printouts">🔗 印刷履歴ページへ</option>
+            <option value="/shipping-instruction-printouts">🖨️ 印刷履歴ページへ</option>
+            <option value="/orders">🛒 発注履歴ページへ</option>
           </Select>
 
           {/* フィルター UI */}

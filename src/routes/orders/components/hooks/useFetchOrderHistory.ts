@@ -8,16 +8,20 @@ import axiosInstance from '@/util/axiosInstance';
 
 import type { OrderHistory } from '../../orders.types';
 
-interface useFetchOrderHistoryStates {
-  deliveryDate: CalendarDate | null;
+export interface useFetchOrderHistoryStates {
+  targetDate: CalendarDate | null;
+  dateType: 'order_date' | 'delivery_date';
 }
 
 export default function useFetchOrderHistory() {
+  // FAX 登録トランザクション開始時間
+  const [registeredAt, setRegisteredAt] = useState<string | null>(null);
   // UI表示用の即時ステート
-  const [date, setDate] = useState<useFetchOrderHistoryStates['deliveryDate']>(null);
+  const [date, setDate] = useState<useFetchOrderHistoryStates['targetDate']>(null);
+  const [selectDateType, setSelectDateType] = useState<useFetchOrderHistoryStates['dateType']>('delivery_date');
 
   // キーボード入力を考慮したデータ取得用のデバウンス（遅延）ステート
-  const [debouncedDate, setDebouncedDate] = useState<useFetchOrderHistoryStates['deliveryDate']>(date);
+  const [debouncedDate, setDebouncedDate] = useState<useFetchOrderHistoryStates['targetDate']>(date);
 
   // マウス操作用、即時更新用関数（カレンダー選択用）
   // UI上の日付(date)と、クエリ用日付(debouncedDate)を同時に更新することで、待機時間をスキップします
@@ -41,12 +45,16 @@ export default function useFetchOrderHistory() {
     const dateStr = debouncedDate?.toString();
     // React Aria の CalendarDate 型は
     // （特にパースで文字列から作られた場合）リロードで壊れることがある
-    if (dateStr === '[object Object]') {
+    if (!dateStr || dateStr === '[object Object]') {
       return [];
     }
-    const result: void | AxiosResponse<OrderHistory> = await axiosInstance.get(`/products/order?date=${dateStr}`)
+    const result: void | AxiosResponse<OrderHistory> = await axiosInstance.get(`/orders?date=${dateStr}&date_type=${selectDateType}${
+      registeredAt ? `&registered_at=${registeredAt}` : ''
+    }`)
       .catch((err: string) => {
-        console.error(`💥💥💥 /products/order?date=${dateStr} からのエラーをキャッチ❢ ${err} 💀💀💀`);
+        console.error(`💥💥💥 /orders?date=${dateStr}&date_type=${selectDateType}${
+          registeredAt ? `&registered_at=${registeredAt}` : ''
+        } からのエラーをキャッチ❢ ${err} 💀💀💀`);
         return Promise.reject(new Error(err));
       });
     if (!result)
@@ -55,9 +63,9 @@ export default function useFetchOrderHistory() {
     return result.data;
   };
   const { data: ordersHistory } = useSuspenseQuery({
-    queryKey: ['/products/order', debouncedDate],
+    queryKey: ['/orders', debouncedDate, selectDateType],
     queryFn: fetchOrderHistoryFn,
   });
 
-  return { date, setDate, setDateImmediate, ordersHistory };
+  return { setRegisteredAt, date, setDate, setDateImmediate, selectDateType, setSelectDateType, ordersHistory };
 }
