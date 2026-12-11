@@ -43,9 +43,15 @@ const styles = StyleSheet.create({
 
   title: {
     fontSize: 22,
-    marginBottom: 18,
+    marginBottom: 12,
     textAlign: 'center',
     fontWeight: 'bold',
+  },
+
+  tableNote: {
+    fontSize: 8,
+    alignSelf: 'flex-end',
+    marginBottom: 1,
   },
 
   // テーブル全体のコンテナ
@@ -156,7 +162,7 @@ Font.registerHyphenationCallback(word =>
   Array.from(word).flatMap(char => [char, '']),
 );
 
-const headers = ['品番・種別・品名', '内容量／内容物', '入数', '荷姿数', '備考', '納品日', '希望時間'] as const;
+const headers = ['品番※・種別・品名', '内容量／内容物', '入数', '荷姿数', '備考', '納品日', '希望時間'] as const;
 const columnFlex = [1.2, 0.8, 0.7, 0.7, 1.9, 0.8, 0.8] as const;
 const FIXED_ROW_COUNT = 7; // 固定の行数
 
@@ -303,6 +309,9 @@ export default function PurchaseOrderPdfDocument() {
 
           {/* 帳票タイトル */}
           <Text style={styles.title}>注文書</Text>
+
+          {/* 注釈 */}
+          <Text style={styles.tableNote}>※ＪＡＮコードからＧＳ１事業者コードとチェックデジットを省略</Text>
 
           {/* テーブル構造 */}
           <View style={styles.table}>
