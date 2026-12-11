@@ -1,6 +1,7 @@
 import type { CalendarDate } from '@internationalized/date';
 
 import { today } from '@internationalized/date';
+import { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { z } from 'zod';
 
@@ -12,10 +13,12 @@ import { css } from 'styled-system/css';
 import type { useFetchOrderHistoryStates } from './components/hooks/useFetchOrderHistory';
 
 import useFetchOrderHistory from './components/hooks/useFetchOrderHistory';
+import PdfPreviewModal from './components/PdfPreviewModal';
 import { orderHistorySchema } from './orders.schemas';
 
 export default function OrdersList() {
   const navigate = useNavigate();
+  const [isPreviewOpen, setIsPreviewOpen] = useState(false);
   const todayDate = today('Asia/Tokyo');
   const fetchParams = useLocation().state as useFetchOrderHistoryStates | null;
   const { date, setDate, setDateImmediate, selectDateType, setSelectDateType, ordersHistory } = useFetchOrderHistory();
@@ -245,6 +248,9 @@ export default function OrdersList() {
           </tbody>
         </table>
       </main>
+      <PdfPreviewModal
+        isOpen={isPreviewOpen}
+      />
     </div>
   );
 }
