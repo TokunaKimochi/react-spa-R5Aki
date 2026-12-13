@@ -14,8 +14,6 @@ export interface useFetchOrderHistoryStates {
 }
 
 export default function useFetchOrderHistory() {
-  // FAX 登録トランザクション開始時間
-  const [registeredAt, setRegisteredAt] = useState<string | null>(null);
   // UI表示用の即時ステート
   const [date, setDate] = useState<useFetchOrderHistoryStates['targetDate']>(null);
   const [selectDateType, setSelectDateType] = useState<useFetchOrderHistoryStates['dateType']>('delivery_date');
@@ -48,13 +46,9 @@ export default function useFetchOrderHistory() {
     if (!dateStr || dateStr === '[object Object]') {
       return [];
     }
-    const result: void | AxiosResponse<OrderHistory> = await axiosInstance.get(`/orders?date=${dateStr}&date_type=${selectDateType}${
-      registeredAt ? `&registered_at=${registeredAt}` : ''
-    }`)
+    const result: void | AxiosResponse<OrderHistory> = await axiosInstance.get(`/orders?date=${dateStr}&date_type=${selectDateType}`)
       .catch((err: string) => {
-        console.error(`💥💥💥 /orders?date=${dateStr}&date_type=${selectDateType}${
-          registeredAt ? `&registered_at=${registeredAt}` : ''
-        } からのエラーをキャッチ❢ ${err} 💀💀💀`);
+        console.error(`💥💥💥 /orders?date=${dateStr}&date_type=${selectDateType} からのエラーをキャッチ❢ ${err} 💀💀💀`);
         return Promise.reject(new Error(err));
       });
     if (!result)
@@ -63,9 +57,9 @@ export default function useFetchOrderHistory() {
     return result.data;
   };
   const { data: ordersHistory } = useSuspenseQuery({
-    queryKey: ['/orders', debouncedDate, selectDateType],
+    queryKey: ['/orders:history', debouncedDate, selectDateType],
     queryFn: fetchOrderHistoryFn,
   });
 
-  return { setRegisteredAt, date, setDate, setDateImmediate, selectDateType, setSelectDateType, ordersHistory };
+  return { date, setDate, setDateImmediate, selectDateType, setSelectDateType, ordersHistory };
 }

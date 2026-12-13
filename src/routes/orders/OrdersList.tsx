@@ -1,12 +1,13 @@
 import type { CalendarDate } from '@internationalized/date';
 
 import { today } from '@internationalized/date';
-import { useState } from 'react';
+import { Suspense, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { z } from 'zod';
 
 import DatePickerInput from '@/components/ui/DatePickerInput';
 import Select from '@/components/ui/elements/Select';
+import SvgSpinnersLoader5 from '@/components/ui/elements/SvgSpinnersLoader5';
 import PopoverCalendar from '@/components/ui/PopoverCalendar';
 import { css } from 'styled-system/css';
 
@@ -19,6 +20,11 @@ import { orderHistorySchema } from './orders.schemas';
 export default function OrdersList() {
   const navigate = useNavigate();
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
+
+  // FAX 登録トランザクション開始時間
+  const [registeredAt, setRegisteredAt] = useState<string | null>(null);
+  const [orderDateStr, setOrderDateStr] = useState<string | null>(null);
+
   const todayDate = today('Asia/Tokyo');
   const fetchParams = useLocation().state as useFetchOrderHistoryStates | null;
   const { date, setDate, setDateImmediate, selectDateType, setSelectDateType, ordersHistory } = useFetchOrderHistory();
@@ -213,14 +219,21 @@ export default function OrdersList() {
             }
           </thead>
           <tbody className={css({
-            '& >tr': { _hover: { color: 'teal.950', bgColor: 'teal.50/75', boxShadow: 'inset 0 -1px #d6d3d1' } },
+            '& >tr': { _hover: { color: 'teal.950', bgColor: 'teal.50/75', boxShadow: 'inset 0 -1px #d6d3d1', cursor: 'pointer' } },
           })}
           >
             {
               selectDateType === 'delivery_date'
                 ? (
                     orders.map(o => (
-                      <tr key={o.id}>
+                      <tr
+                        key={o.id}
+                        onClick={() => {
+                          setOrderDateStr(o.order_date);
+                          setRegisteredAt(o.registered_at);
+                          setIsPreviewOpen(true);
+                        }}
+                      >
                         <td>{formattedDate(o.delivery_date)}</td>
                         <td>{o.sku_name}</td>
                         <td>{formattedOrderQuantity(o.order_quantity, o.order_unit)}</td>
@@ -231,7 +244,14 @@ export default function OrdersList() {
                   )
                 : (
                     [...ordersDateMap].map(([registeredAt, oo]) => (
-                      <tr key={registeredAt}>
+                      <tr
+                        key={registeredAt}
+                        onClick={() => {
+                          setOrderDateStr(oo[0].order_date);
+                          setRegisteredAt(registeredAt);
+                          setIsPreviewOpen(true);
+                        }}
+                      >
                         <td>{formattedDate(oo[0].order_date)}</td>
                         <td>
                           {
@@ -248,9 +268,32 @@ export default function OrdersList() {
           </tbody>
         </table>
       </main>
-      <PdfPreviewModal
-        isOpen={isPreviewOpen}
-      />
+      {isPreviewOpen
+        ? (
+            <Suspense fallback={(
+              <div className={css({
+                pos: 'absolute',
+                top: 'calc(50dvh - 4.5rem)',
+                left: 'calc(50dvw - 4.5rem)',
+                display: 'flex',
+                justifyContent: 'center',
+                alignItems: 'center',
+                color: 'violet.500',
+              })}
+              >
+                <SvgSpinnersLoader5 size="9rem" />
+              </div>
+            )}
+            >
+              <PdfPreviewModal
+                isOpen={isPreviewOpen}
+                setIsOpen={setIsPreviewOpen}
+                registeredAt={registeredAt}
+                orderDateStr={orderDateStr}
+              />
+            </Suspense>
+          )
+        : null}
     </div>
   );
 }

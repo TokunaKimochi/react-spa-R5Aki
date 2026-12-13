@@ -1,10 +1,14 @@
-import { CalendarDate, today } from '@internationalized/date';
+import type { DateValue } from '@internationalized/date';
+
+import { CalendarDate, parseDate, today } from '@internationalized/date';
 import { Document, Font, Page, PDFViewer, StyleSheet, Text, View } from '@react-pdf/renderer';
 import { useAtomValue } from 'jotai';
 
 import { purchaseOrderFormValuesAtom } from '@/atoms/purchaseOrderAtom';
 import env from '@/env';
 import { productsStorageSchema } from '@/routes/products/products.storage.schemas';
+
+import type { OrderHistory } from './orders.types';
 
 // A4 & FAX対応の厳格なスタイル定義
 const styles = StyleSheet.create({
@@ -166,13 +170,67 @@ const headers = ['品番※・種別・品名', '内容量／内容物', '入数
 const columnFlex = [1.2, 0.8, 0.7, 0.7, 1.9, 0.8, 0.8] as const;
 const FIXED_ROW_COUNT = 7; // 固定の行数
 
-export default function PurchaseOrderPdfDocument() {
+function mapOrdersPropsToOrders(ordersProps: OrderHistory) {
+  if (!ordersProps)
+    return [];
+
+  return ordersProps.map((item) => {
+    const base = {
+      sku_id: item.sku_id,
+      sku_name: item.sku_name,
+      case_quantity: item.case_quantity,
+      inner_carton_quantity: item.inner_carton_quantity,
+      display_category_name: item.display_category_name,
+      internal_code: item.internal_code,
+      jan_code: item.jan_code,
+      order_quantity: item.order_quantity,
+      order_unit: item.order_unit,
+      delivery_date: item.delivery_date,
+      delivery_time_slot: item.delivery_time_slot,
+      remark: item.remark,
+    };
+
+    // components と combinations の判別ユニオンを維持して返す
+    if (item.components !== false) {
+      return {
+        ...base,
+        components: item.components,
+        combinations: false as const,
+      };
+    }
+
+    return {
+      ...base,
+      components: false as const,
+      combinations: item.combinations,
+    };
+  });
+}
+function toCalendarDateOrNull(
+  value: string | DateValue | null | undefined,
+): CalendarDate {
+  if (value == null)
+    return parseDate('1970-01-01');
+
+  if (typeof value === 'string') {
+    // 空文字や "YYYY-MM-DD..." 以外の形式が来る場合は必要に応じて調整してください
+    if (!value)
+      return parseDate('1970-01-01');
+    return parseDate(value.slice(0, 10));
+  }
+
+  // CalendarDate / CalendarDateTime / ZonedDateTime 等の DateValue 対応
+  return new CalendarDate(value.year, value.month, value.day);
+}
+
+export default function PurchaseOrderPdfDocument({ ordersProps }: { ordersProps?: OrderHistory }) {
   const inputValues = useAtomValue(purchaseOrderFormValuesAtom);
-  const orders = productsStorageSchema.parse(inputValues).products;
+  const orders = ordersProps
+    ? mapOrdersPropsToOrders(ordersProps)
+    : productsStorageSchema.parse(inputValues).products;
   const replaceWithDataTypesOrders = orders.map(order => ({
     ...order,
-    delivery_date: new CalendarDate(order.delivery_date?.year ?? 1970, order.delivery_date?.month ?? 1, order.delivery_date?.day ?? 1,
-    ),
+    delivery_date: toCalendarDateOrNull(order.delivery_date),
     delivery_time_slot: Number(order.delivery_time_slot),
   }));
 
@@ -182,10 +240,10 @@ export default function PurchaseOrderPdfDocument() {
     paddedOrders.push(null as never);
   }
 
-  // 現在日時のフォーマット（例: 2026年11月6日（金） 13:59 ※24時間制）
-  const currentDateStr = (() => {
-    const now = new Date();
-    const dateString = now.toLocaleDateString('ja-JP', {
+  // 日時のフォーマット（例: 2026年11月6日（金） 13:59 ※24時間制）
+  const printedDateStr = (() => {
+    const date = ordersProps?.[0].order_date ? new Date(ordersProps[0].order_date) : new Date();
+    const dateString = date.toLocaleDateString('ja-JP', {
       timeZone: 'Asia/Tokyo',
       year: 'numeric',
       month: 'long',
@@ -194,24 +252,24 @@ export default function PurchaseOrderPdfDocument() {
     const weekStr = new Intl.DateTimeFormat('ja-JP', {
       weekday: 'short',
       timeZone: 'Asia/Tokyo',
-    }).format(now);
+    }).format(date);
 
     // 24時間制の時間と分を取得
-    const timeString = now.toLocaleTimeString('ja-JP', {
+    const timeString = date.toLocaleTimeString('ja-JP', {
       timeZone: 'Asia/Tokyo',
       hour: '2-digit',
       minute: '2-digit',
       hour12: false,
     });
 
-    return `${dateString}（${weekStr}） ${timeString}`;
+    return `${dateString}（${weekStr}） ${ordersProps ? '【 発行済 】' : timeString}`;
   })();
 
   // 納品日のフォーマット
   const deliveryDateStr = (date: CalendarDate) => {
     const thisDay = today('Asia/Tokyo');
     // thisDay（今日）が date より後（> 0）であれば、date は過去
-    if (thisDay.compare(date) > 0)
+    if (!ordersProps && thisDay.compare(date) > 0)
       return 'ERROR!';
     const jsDate = date.toDate('Asia/Tokyo');
     const weekStr = new Intl.DateTimeFormat('ja-JP', {
@@ -285,9 +343,9 @@ export default function PurchaseOrderPdfDocument() {
 
   return (
     <PDFViewer className="pdf-viewer">
-      <Document title={`${currentDateStr} ${
+      <Document title={`${printedDateStr} ${
         paddedOrders.length > 1
-          ? `${paddedOrders[0].sku_name} 他、計${new Intl.NumberFormat('ja-JP-u-nu-fullwide').format(paddedOrders.length)}件`
+          ? `${paddedOrders[0].sku_name} 他、計${new Intl.NumberFormat('ja-JP-u-nu-fullwide').format(replaceWithDataTypesOrders.length)}件`
           : paddedOrders[0].sku_name
       }`}
       >
@@ -303,7 +361,7 @@ export default function PurchaseOrderPdfDocument() {
             {/* 2行目：左右寄せ（左: センター ➡️ 工場 / 右: 現在日時＋24時間制の時刻） */}
             <View style={styles.metaInfoRow}>
               <Text style={styles.metaText}>センター ➡️ 工場</Text>
-              <Text style={styles.metaText}>{currentDateStr}</Text>
+              <Text style={styles.metaText}>{printedDateStr}</Text>
             </View>
           </View>
 
@@ -311,7 +369,7 @@ export default function PurchaseOrderPdfDocument() {
           <Text style={styles.title}>注文書</Text>
 
           {/* 注釈 */}
-          <Text style={styles.tableNote}>※ＪＡＮコードからＧＳ１事業者コードとチェックデジットを省略</Text>
+          <Text style={styles.tableNote}>※ＪＡＮコードからＧＳ１事業者コードとチェックデジットを削除</Text>
 
           {/* テーブル構造 */}
           <View style={styles.table}>

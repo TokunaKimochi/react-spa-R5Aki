@@ -4,14 +4,23 @@ import { RxCross1 } from 'react-icons/rx';
 import { css } from 'styled-system/css';
 
 import PurchaseOrderPdfDocument from '../PurchaseOrderPdfDocument';
+import useFetchAnOrder from './hooks/useFetchAnOrder';
 
 interface PdfPreviewModalProps {
   isOpen: boolean;
+  setIsOpen: React.Dispatch<React.SetStateAction<boolean>>;
+  registeredAt: string | null;
+  orderDateStr: string | null;
 }
 
 export default function PdfPreviewModal({
   isOpen,
+  setIsOpen,
+  registeredAt,
+  orderDateStr,
 }: PdfPreviewModalProps) {
+  const { anOrder } = useFetchAnOrder({ registeredAt, orderDateStr });
+
   return (
     <ModalOverlay
       isOpen={isOpen}
@@ -30,7 +39,7 @@ export default function PdfPreviewModal({
         <div className={css({ pos: 'relative' })}>
           <button
             type="button"
-            // onClick={() => setSelectedItem(-1)}
+            onClick={() => setIsOpen(false)}
             className={css({
               position: 'absolute',
               top: '0.275rem',
@@ -55,6 +64,7 @@ export default function PdfPreviewModal({
             <RxCross1 strokeWidth=".0625rem" />
           </button>
           <Dialog
+            aria-label="an order"
             className={css({
               w: 'clamp(32.5rem, 125svh, 92svw)',
               h: 'clamp(25rem, 96svh, 71svw)',
@@ -63,7 +73,7 @@ export default function PdfPreviewModal({
               '& iframe': { w: '100%', h: '100%' },
             })}
           >
-            <PurchaseOrderPdfDocument />
+            <PurchaseOrderPdfDocument ordersProps={anOrder} />
           </Dialog>
         </div>
       </Modal>
