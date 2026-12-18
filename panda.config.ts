@@ -214,6 +214,14 @@ export default defineConfig({
         },
       },
       keyframes: {
+        overlayIn: {
+          from: { background: 'rgba(0 0 0 / 0)' },
+          to: { background: 'rgba(0 0 0 / 0.3)' },
+        },
+        overlayOut: {
+          from: { background: 'rgba(0 0 0 / 0.3)' },
+          to: { background: 'rgba(0 0 0 / 0)' },
+        },
         depthFadeIn: {
           '0%': {
             opacity: 0,
@@ -238,6 +246,32 @@ export default defineConfig({
             opacity: 0,
             transform: 'translateZ(-30px) scale(0.95)',
             filter: 'blur(6px)',
+          },
+        },
+        sheetSlideUp: {
+          '0%': { transform: 'translate3d(0, 100%, 0)' },
+          '100%': { transform: 'translate3d(0, 0, 0)' },
+        },
+        sheetSlideDown: {
+          '0%': { transform: 'translate3d(0, 0, 0)' },
+          '100%': { transform: 'translate3d(0, 100%, 0)' },
+        },
+      },
+      animationStyles: {
+        sheetSlideUpEnter: {
+          value: {
+            animationName: 'sheetSlideUp',
+            animationDuration: '400ms',
+            animationTimingFunction: 'cubic-bezier(0.32, 0.72, 0, 1)',
+            animationFillMode: 'forwards',
+          },
+        },
+        sheetSlideDownExit: {
+          value: {
+            animationName: 'sheetSlideDown',
+            animationDuration: '300ms',
+            animationTimingFunction: 'ease',
+            animationFillMode: 'forwards',
           },
         },
       },

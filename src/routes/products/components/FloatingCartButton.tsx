@@ -48,6 +48,7 @@ export default function FloatingCartButton({
               _active: 'orange.200',
             },
             borderColor: { base: 'orange.500', _disabled: 'stone.300' },
+            _hover: { cursor: 'pointer' },
           })}
         >
           <FaCartShopping size="1.5rem" className={css({ display: 'inline-block', filter: 'drop-shadow(1px 1px rgba(255, 255, 255, 0.3))' })} />

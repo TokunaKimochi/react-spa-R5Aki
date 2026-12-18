@@ -76,7 +76,7 @@ const styles = StyleSheet.create({
   },
   tableHeaderRow: {
     minHeight: 29,
-    backgroundColor: '#efefef',
+    backgroundColor: '#f0f0f0',
   },
 
   // セル（Cell）のスタイル
@@ -369,7 +369,7 @@ export default function PurchaseOrderPdfDocument({ ordersProps }: { ordersProps?
           <Text style={styles.title}>注文書</Text>
 
           {/* 注釈 */}
-          <Text style={styles.tableNote}>※ＪＡＮコードからＧＳ１事業者コードとチェックデジットを削除</Text>
+          <Text style={styles.tableNote}>※ＪＡＮコードのＧＳ１事業者コードとチェックデジットを省略</Text>
 
           {/* テーブル構造 */}
           <View style={styles.table}>

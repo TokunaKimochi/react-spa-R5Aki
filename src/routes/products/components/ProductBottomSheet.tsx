@@ -1,4 +1,3 @@
-import '@/components/ui/reactAriaModalOverlayBottomSheet.css';
 import { calculateCheckDigitForGTIN } from 'gtin-validator';
 import { useAtomValue, useSetAtom } from 'jotai';
 import { Dialog, Heading, Modal, ModalOverlay } from 'react-aria-components';
@@ -132,8 +131,33 @@ export default function ProductBottomSheet(p: ProductBottomSheetProps) {
   }
 
   return (
-    <ModalOverlay isDismissable isOpen={isOpen} onOpenChange={() => setSelectedItem(-1)}>
-      <Modal>
+    <ModalOverlay
+      isDismissable
+      isOpen={isOpen}
+      onOpenChange={() => setSelectedItem(-1)}
+      className={css({
+        pos: 'fixed',
+        inset: 0,
+        bg: 'rgba(0 0 0 / 0.3)',
+        zIndex: 100,
+        display: 'flex',
+        alignItems: 'flex-end',
+        justifyContent: 'center',
+
+        '&[data-entering]': { animation: 'overlayIn 400ms ease forwards' },
+        '&[data-exiting]': { animation: 'overlayOut 300ms ease forwards' },
+      })}
+    >
+      <Modal className={css({
+        willChange: 'transform',
+        transform: 'translateZ(0)',
+
+        '&[data-entering]': { animationStyle: 'sheetSlideUpEnter' },
+        '&[data-exiting]': { animationStyle: 'sheetSlideDownExit' },
+        // Chrome のクリッピングバグ回避
+        '&>div': { transform: 'translateZ(0)' },
+      })}
+      >
         <div className={css({ pos: 'relative' })}>
           <div className={css({
             position: 'absolute',
@@ -152,6 +176,7 @@ export default function ProductBottomSheet(p: ProductBottomSheetProps) {
               transition: 'transform 0.1s',
 
               _hover: {
+                cursor: 'pointer',
                 transform: 'scale(1.2)',
               },
             },

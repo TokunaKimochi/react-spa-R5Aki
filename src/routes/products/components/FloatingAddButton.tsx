@@ -48,6 +48,7 @@ export default function FloatingAddButton({
               _active: 'violet.300',
             },
             borderColor: { base: 'violet.600', _disabled: 'stone.300' },
+            _hover: { cursor: 'pointer' },
           })}
         >
           <RxPlus size="1.5rem" className={css({ display: 'inline-block', filter: 'drop-shadow(1px 1px rgba(0, 0, 0, 0.2))' })} />
