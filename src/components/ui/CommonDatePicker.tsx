@@ -15,12 +15,14 @@ export default function CommonDatePicker<T extends FieldValues>({
   name,
   minValue = null,
   maxValue = null,
+  width = '11rem',
 }: {
   todayDate: CalendarDate;
   control: Control<T>;
   name: Path<T>;
   minValue?: DateValue | null | undefined;
   maxValue?: DateValue | null | undefined;
+  width?: string;
 }) {
   const cellStyles = css.raw({
     w: '2rem',
@@ -72,7 +74,7 @@ export default function CommonDatePicker<T extends FieldValues>({
           className={css({
             display: 'flex',
             flexDir: 'column',
-            w: '11rem',
+            w: width,
           })}
         >
           <Group

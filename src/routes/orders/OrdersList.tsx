@@ -1,29 +1,58 @@
 import type { CalendarDate } from '@internationalized/date';
+import type { ZodType } from 'zod';
 
-import { today } from '@internationalized/date';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { parseDate, today } from '@internationalized/date';
 import { Suspense, useState } from 'react';
+import { Controller, useForm } from 'react-hook-form';
+import { HiCursorClick } from 'react-icons/hi';
+import { TbTrash } from 'react-icons/tb';
 import { useLocation, useNavigate } from 'react-router';
 import { z } from 'zod';
 
+import ComboField from '@/components/ui/ComboField';
+import CommonDatePicker from '@/components/ui/CommonDatePicker';
 import DatePickerInput from '@/components/ui/DatePickerInput';
+import Input from '@/components/ui/elements/Input';
 import Select from '@/components/ui/elements/Select';
 import SvgSpinnersLoader5 from '@/components/ui/elements/SvgSpinnersLoader5';
 import PopoverCalendar from '@/components/ui/PopoverCalendar';
+import TooltipWrapper from '@/components/ui/TooltipWrapper';
 import { css } from 'styled-system/css';
 
 import type { useFetchOrderHistoryStates } from './components/hooks/useFetchOrderHistory';
+import type { UpdateOrderHistory } from './orders.types';
 
+import FloatingSubmitButton from './components/FloatingSubmitButton';
 import useFetchOrderHistory from './components/hooks/useFetchOrderHistory';
+import { useUpdateOneOrder } from './components/hooks/useUpdateOneOrder';
 import PdfPreviewModal from './components/PdfPreviewModal';
-import { orderHistorySchema } from './orders.schemas';
+import { orderHistorySchema, updateOrderHistorySchema } from './orders.schemas';
 
 export default function OrdersList() {
   const navigate = useNavigate();
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
+  const [editingId, setEditingId] = useState('-1');
 
   // FAX 登録トランザクション開始時間
   const [registeredAt, setRegisteredAt] = useState<string | null>(null);
   const [orderDateStr, setOrderDateStr] = useState<string | null>(null);
+
+  const methods = useForm<UpdateOrderHistory>({
+    mode: 'all',
+    resolver: zodResolver(updateOrderHistorySchema as ZodType<UpdateOrderHistory>),
+  });
+  const isValid = methods.formState.isValid;
+
+  const { updateOneOrderHistory } = useUpdateOneOrder();
+
+  const handleFix = async () => {
+    await methods.handleSubmit(async (values: UpdateOrderHistory) => {
+      const response = await updateOneOrderHistory(values);
+      console.log(response);
+    })();
+    setEditingId('-1');
+  };
 
   const todayDate = today('Asia/Tokyo');
   const fetchParams = useLocation().state as useFetchOrderHistoryStates | null;
@@ -101,6 +130,18 @@ export default function OrdersList() {
     return `${quantity} 個`;
   };
 
+  // 納品指定時間
+  const specifiedTimes = [{
+    id: 0,
+    itemStr: '14:00 まで',
+  }, {
+    id: 1,
+    itemStr: '14:30 まで',
+  }, {
+    id: 2,
+    itemStr: '16:00 まで',
+  }];
+
   return (
     <div className={css({ fontSize: 'sm' })}>
       <header
@@ -166,12 +207,6 @@ export default function OrdersList() {
         border: '1px solid',
         borderRadius: 'lg',
         borderColor: 'stone.300',
-        '& tr': {
-          h: '2.75rem',
-        },
-        '& th, & td': {
-          p: '0.75rem',
-        },
       })}
       >
         <table className={css({
@@ -184,9 +219,17 @@ export default function OrdersList() {
           whiteSpace: 'nowrap',
           overflowX: 'hidden',
           '& tr': {
+            h: '4rem',
             textAlign: 'center',
             boxShadow: 'inset 0 -1px #d6d3d1',
           },
+          '& th, & td': {
+            p: '1.125rem',
+          },
+          '& td [aria-label="date input"] span': { fontSize: 'inherit' },
+          '& th:has(svg), td span:has(svg)': { display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.25rem' },
+          '& td:has(> label > input)': { p: 0 },
+          '& label': { display: 'flex', alignItems: 'center', justifyContent: 'center', p: '1.125rem', h: '4rem' },
           '& tbody tr td mark': { color: 'teal.500', bgColor: 'transparent', fontStyle: 'normal' },
           '& tbody tr:last-child': { boxShadow: 'none' },
         })}
@@ -202,11 +245,28 @@ export default function OrdersList() {
               selectDateType === 'delivery_date'
                 ? (
                     <tr>
-                      <th>入荷予定日</th>
+                      <th>
+                        <TooltipWrapper
+                          text="リセット"
+                          fillColor="orange.400"
+                          className={css({ color: 'orange.950', bgColor: 'orange.400', shadow: '2xl' })}
+                        >
+                          <button type="reset" onClick={() => setEditingId('-1')}>
+                            {
+                              editingId === '-1' ? '選択' : '解除'
+                            }
+                          </button>
+                        </TooltipWrapper>
+                        <HiCursorClick />
+                      </th>
+                      <th className={css({ w: '11.375rem' })}>入荷予定日</th>
                       <th>商品名</th>
-                      <th>発注数</th>
-                      <th>納入期限時間</th>
+                      <th className={css({ w: '8.375rem' })}>発注数</th>
+                      <th className={css({ w: '11.375rem' })}>納入期限時間</th>
                       <th>発注日</th>
+                      {editingId === '-1'
+                        ? null
+                        : <th>削除</th>}
                     </tr>
                   )
                 : (
@@ -229,16 +289,97 @@ export default function OrdersList() {
                       <tr
                         key={o.id}
                         onClick={() => {
+                          if (editingId !== '-1')
+                            return;
                           setOrderDateStr(o.order_date);
                           setRegisteredAt(o.registered_at);
                           setIsPreviewOpen(true);
                         }}
                       >
-                        <td>{formattedDate(o.delivery_date)}</td>
+                        <td onClick={e => e.stopPropagation()}>
+                          <label aria-label={`${o.order_date}: ${o.sku_name} の注文内容を修正する`}>
+                            <input
+                              {...methods.register('id')}
+                              name="fix_id"
+                              checked={editingId === o.id}
+                              onClick={() => {
+                                setEditingId(o.id);
+                                methods.setValue('id', o.id);
+                                methods.setValue('delivery_date', parseDate(o.delivery_date!));
+                                methods.setValue('order_quantity', o.order_quantity);
+                                methods.setValue('delivery_time_slot', o.delivery_time_slot);
+                              }}
+                              type="radio"
+                              value={o.id}
+                            />
+                          </label>
+                        </td>
+                        <td>
+                          {editingId === o.id
+                            ? <CommonDatePicker width="9rem" name="delivery_date" todayDate={todayDate} control={methods.control} />
+                            : formattedDate(o.delivery_date)}
+                        </td>
                         <td>{o.sku_name}</td>
-                        <td>{formattedOrderQuantity(o.order_quantity, o.order_unit)}</td>
-                        <td>{`${o.delivery_time_slot.slice(0, -2)}:${o.delivery_time_slot.slice(-2)}`}</td>
-                        <td>{formattedDate(o.order_date)}</td>
+                        <td>
+                          {editingId === o.id
+                            ? <Input {...methods.register('order_quantity')} id="order_quantity" type="number" placeholder="発注数" className={css({ w: '6rem' })} />
+                            : formattedOrderQuantity(o.order_quantity, o.order_unit)}
+                        </td>
+                        <td>
+                          {editingId === o.id
+                            ? (
+                                <Controller
+                                  control={methods.control}
+                                  name="delivery_time_slot"
+                                  render={({ field }) => (
+                                    <ComboField
+                                      {...field}
+                                      placeholder="納品指定時間"
+                                      allowsCustomValue={true}
+                                      inputIdStr="delivery_time_slot"
+                                      ariaLabel="delivery time slot"
+                                      nextFocusIdStr="order_quantity"
+                                      itemsList={specifiedTimes}
+                                      width="9rem"
+                                      color="#49274a"
+                                    />
+                                  )}
+                                />
+                              )
+                            : `${o.delivery_time_slot.slice(0, -2)}:${o.delivery_time_slot.slice(-2)}`}
+                        </td>
+                        <td>
+                          <input type="hidden" {...methods.register('order_date')} value={o.order_date!} />
+                          {formattedDate(o.order_date)}
+                        </td>
+                        {editingId === o.id
+                          ? (
+                              <td>
+                                <span className={css({
+                                  display: 'inline-block',
+                                  p: '0.375rem',
+                                  borderRadius: 'full',
+                                  _hover: { bgColor: 'rose.300/90' },
+                                })}
+                                >
+                                  <TooltipWrapper
+                                    text="削除"
+                                    placement="top"
+                                    fillColor="rose.500"
+                                    className={css({ color: 'rose.50', bgColor: 'rose.500', shadow: '2xl' })}
+                                  >
+                                    <TbTrash
+                                      size="1.3rem"
+                                      onClick={() => {
+                                        console.log('del');
+                                      }}
+                                      className={css({ _hover: { cursor: 'pointer' } })}
+                                    />
+                                  </TooltipWrapper>
+                                </span>
+                              </td>
+                            )
+                          : null}
                       </tr>
                     ))
                   )
@@ -268,6 +409,17 @@ export default function OrdersList() {
           </tbody>
         </table>
       </main>
+      <FloatingSubmitButton
+        text={(
+          <>
+            修正を発注履歴に
+            <br />
+            反映させる
+          </>
+        )}
+        isDisabled={editingId === '-1' || !isValid}
+        clickHandler={() => void handleFix()}
+      />
       {isPreviewOpen
         ? (
             <Suspense fallback={(
